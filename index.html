@@ -1278,6 +1278,18 @@ function project(start,pct,top,goal){
   }
   return{end:b,hit};
 }
+/* days the market is open: weekdays minus NYSE full closures (same list as widget.js) */
+const CLOSED=new Set(['2027-01-01','2027-01-18','2027-02-15','2027-03-26','2027-05-31','2027-06-18','2027-07-05','2027-09-06','2027-11-25','2027-12-24']);
+const isOpen=k=>{const w=pd(k).getDay();return w>0&&w<6&&!CLOSED.has(k)};
+const nextDay=(k,n=1)=>{const d=pd(k);d.setDate(d.getDate()+n);return ymd(d)};
+function openDays(from,to){let n=0;for(let k=from;k<=to;k=nextDay(k))if(isOpen(k))n++;return n}
+/* today's target is set by the total at the start of the day; money made since the last open day comes off it */
+function dayPlan(arr,T){
+  const c=cfg(),td=today(),open=isOpen(td),left=(num(c.goal)||1e6)-T.total,days=openDays(td,c.deadline);
+  let from=td;for(let i=1;i<=10&&!isOpen(nextDay(td,-i));i++)from=nextDay(td,-i);
+  const made=arr.filter(e=>e.d>=from&&e.d<=td).reduce((a,e)=>a+growth(e),0);
+  return{open,days,made,need:left>0?Math.ceil((left+made)/Math.max(1,days)):0};
+}
 const daysTo=s=>Math.max(1,Math.ceil((pd(s)-pd(today()))/864e5));
 function avgSpendMonthly(arr){const from=new Date();from.setDate(from.getDate()-90);const f=ymd(from);const s=arr.filter(e=>e.t==='spend'&&e.d>=f).reduce((x,e)=>x+(+e.a||0),0);const first=arr.filter(e=>e.t==='spend').map(e=>e.d).sort()[0];if(!first)return 0;const days=Math.min(90,Math.max(14,(pd(today())-pd(first))/864e5+1));return s/days*30.4}
 function avgSale(arr){const s=arr.filter(e=>e.t==='sale'&&e.cat==='client');return s.length?s.reduce((x,e)=>x+(+e.a||0),0)/s.length:0}
@@ -1320,7 +1332,7 @@ function renderHome(arr,T){
   const from=new Date();from.setDate(from.getDate()-30);const f=ymd(from);
   const net30=arr.filter(e=>e.d>f).reduce((x,e)=>x+growth(e),0);
   const at=T.total+net30/30*days;
-  $('#hPace').innerHTML=[`${(T.total/goal*100).toFixed(1)}% of the way`,`${days} days left`,`${g0.format(left/days)} a day needed`].concat(arr.length?[`On your current pace: ${big(Math.max(0,at))} by ${fmtD(c.deadline)}`]:[]).map(x=>`<span>${esc(x)}</span>`).join('');
+  $('#hPace').innerHTML=[`${(T.total/goal*100).toFixed(1)}% of the way`,...(D=>[`${D.days} trading day${D.days===1?'':'s'} left`,`${g0.format(D.need)} a trading day`])(dayPlan(arr,T))].concat(arr.length?[`On your current pace: ${big(Math.max(0,at))} by ${fmtD(c.deadline)}`]:[]).map(x=>`<span>${esc(x)}</span>`).join('');
   $('#setup').classList.toggle('hide',c.setup);
   const subM=subsMonthly();
   $('#hAcc').innerHTML=cellsHTML([['Spendable cash',money(T.cash-Math.max(0,T.taxOwed)-potsTotal()),T.cash-T.taxOwed-potsTotal()<0?'dn':'','Yours to use, tax already put aside'],['Trading account',money(T.trading),'','At your broker now'],['Investments',money(T.inv),'',cfg().countInv?'Locked away, counted in your total':'Locked away, not counted (not liquid)'],['Tax pot',money(Math.max(0,T.taxOwed)),'',`${cfg().taxPct}% of sales, owed to HMRC`],['Subscriptions',money(subM)+'/mo','','Your regular bills'],['Rule streak',streak(arr)+' in a row','','Trades and days in a row you kept your rules']]);
@@ -1515,7 +1527,7 @@ function monthText(key){
 $('#rCopy').addEventListener('click',async()=>{const t='Review my month for my £1M goal. Be honest: what is going well, where am I overspending, how is my trading discipline, and what should I bank, save or invest next month?\n\n'+monthText($('#rMonth').value);
   try{await navigator.clipboard.writeText(t);toast('Copied. Paste it to Claude.')}catch(e){const o=$('#rOut');o.classList.remove('hide');o.textContent=t;toast('Copy blocked, text shown below')}});
 /* ---------- flip calculator ---------- */
-function tradingDays(to,wk){let n=0;const end=pd(to);const d=pd(today());d.setDate(d.getDate()+1);for(;d<=end;d.setDate(d.getDate()+1)){const w=d.getDay();if(!wk||(w&&w<6))n++}return n}
+function tradingDays(to,wk){let n=0;const end=pd(to);const d=pd(today());d.setDate(d.getDate()+1);for(;d<=end;d.setDate(d.getDate()+1)){if(!wk||isOpen(ymd(d)))n++}return n}
 const needPct=(s,t,n)=>n>0&&s>0&&t>s?(Math.pow(t/s,1/n)-1)*100:null;
 const fmtP=p=>p==null?'—':(p>=100?p.toFixed(0):p>=10?p.toFixed(1):p.toFixed(2))+'%';
 function flipInputs(){const c=cfg(),T=totals(list());
@@ -1873,14 +1885,14 @@ function nwSeries(arr){
 }
 function pace(arr){
   const td=today(),ds=arr.map(e=>e.d).sort();if(!ds.length)return null;
-  const span=Math.min(60,Math.max(14,(pd(td)-pd(ds[0]))/864e5+1)),from=dAdd(td,-Math.round(span));
+  const span=Math.min(60,Math.max(14,(pd(td)-pd(ds[0]))/864e5+1)),from=dAdd(td,-Math.round(span));pace.span=span;pace.from=dAdd(from,1);
   return arr.filter(e=>e.d>from&&e.d<=td).reduce((a,e)=>a+growth(e),0)/span;
 }
 function projInfo(arr,T){
   const c=cfg(),goal=num(c.goal)||1e6,left=goal-T.total,p=pace(arr);
-  if(left<=0)return{done:true};const need=left/daysTo(c.deadline);if(p==null||p<=0)return{p,need};
+  if(left<=0)return{done:true};const need=dayPlan(arr,T).need,from=pace.from,po=p==null?null:p*pace.span/Math.max(1,openDays(from,today()));if(p==null||p<=0)return{p,po,need};
   const d=new Date(pd(today()));d.setDate(d.getDate()+Math.ceil(left/p));
-  return{p,date:ymd(d),late:ymd(d)>c.deadline,need:left/daysTo(c.deadline)};
+  return{p,po,date:ymd(d),late:ymd(d)>c.deadline,need};
 }
 const fmtMY=s=>{const d=pd(s);return MONTHS[d.getMonth()]+' '+d.getFullYear()};
 const whenTxt=q=>{const y=(pd(q.date)-pd(today()))/864e5/365.25;return y>3?'£1M in '+Math.round(y)+' years':'£1M by '+fmtMY(q.date)};
@@ -1890,7 +1902,7 @@ function renderHeroProj(arr,T){
 }
 function renderNW(arr,T){
   const q=projInfo(arr,T);$('#nwNow').textContent=money(T.total);
-  $('#nwProj').innerHTML=q.done?'Goal hit.':q.p==null?'':`${q.p>0?'Growing '+esc(money(q.p))+' a day':'Shrinking '+esc(money(-q.p))+' a day'} · need ${esc(money(q.need||0))}${q.date?` · ${esc(whenTxt(q))}`:''}`;
+  $('#nwProj').innerHTML=q.done?'Goal hit.':q.p==null?'':`${q.p>0?'Growing '+esc(money(q.po)):'Shrinking '+esc(money(-q.po))} a trading day · need ${esc(money(q.need||0))}${q.date?` · ${esc(whenTxt(q))}`:''}`;
   nwData=nwSeries(arr);drawNW();
 }
 let nwData=[];
@@ -1934,17 +1946,16 @@ document.addEventListener('click',e=>{if(e.target.closest('button'))return;const
 /* ---------- today rings ---------- */
 function pagesByDay(){const m={};books().forEach(b=>{let p=0;Object.keys(b.log||{}).sort().forEach(k=>{const v=num(b.log[k]),x=Math.max(0,v-p);p=Math.max(p,v);if(x)m[k]=(m[k]||0)+x})});return m}
 function renderToday(arr,T){
-  const td=today(),c=cfg(),goal=num(c.goal)||1e6,need=Math.max(1,(goal-T.total)/daysTo(c.deadline));
-  const made=arr.filter(e=>e.d===td).reduce((a,e)=>a+growth(e),0);
+  const td=today(),c=cfg(),{open,need,made}=dayPlan(arr,T);
   const hs=Object.values(st.habits||{}),done=hs.filter(h=>{const v=(h.log||{})[td];return v==='c'||v==='d'}).length;
   const pg=pagesByDay()[td]||0,pgGoal=num(c.pageGoal)||10;
-  const R3=[{l:'Money',v:Math.max(0,Math.min(1,made/need)),t:`${signed(made)} of ${money(need)}`,c:'var(--r1)'},
+  const R3=[{l:'Money',v:!open?0:need?Math.max(0,Math.min(1,made/need)):1,t:!open?(made?signed(made):'Market closed'):`${signed(made)} of ${money(need)}`,c:'var(--r1)'},
             {l:'Habits',v:hs.length?done/hs.length:0,t:hs.length?`${done} of ${hs.length}`:'None set',c:'var(--r2)'},
             {l:'Reading',v:Math.min(1,pg/pgGoal),t:`${pg} of ${pgGoal} pages`,c:'var(--r3)'}];
   const rad=[50,37,24],C=r=>2*Math.PI*r;
   $('#tdRings').innerHTML=R3.map((x,i)=>{const r=rad[i],cc=C(r);return `<circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--fill)" stroke-width="10"/><circle class="ring" cx="60" cy="60" r="${r}" fill="none" stroke="${x.c}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${cc.toFixed(1)}" stroke-dashoffset="${(cc*(1-Math.max(.001,x.v))).toFixed(1)}" transform="rotate(-90 60 60)"/>`}).join('');
   $('#tdLegend').innerHTML=R3.map(x=>`<div><span class="dot" style="background:${x.c}"></span><span><span class="k">${x.l}</span><b>${esc(x.t)}</b></span></div>`).join('');
-  const sc=Math.round((R3[0].v+R3[1].v+R3[2].v)/3*100);$('#tdScore').textContent=sc+'%';
+  const sc=Math.round((open?(R3[0].v+R3[1].v+R3[2].v)/3:(R3[1].v+R3[2].v)/2)*100);$('#tdScore').textContent=sc+'%';
 }
 
 /* ---------- trading guard ---------- */
@@ -2034,7 +2045,7 @@ function buildRecap(){
     `<div class="sk">Trading</div><div class="sbig">${dec?Math.round(w/dec*100)+'%':'—'}</div><div class="ss">${tr.length?`Win rate over ${tr.length} trade${tr.length==1?'':'s'}.`:'No trades journaled this month.'}</div>`+row('P&L',esc(signed(s.pnl)),s.pnl>0?'up':s.pnl<0?'dn':'')+(best?row('Best day',esc(signed(best[1]))+' · '+esc(fmtD(best[0]).replace(/ \d{4}$/,'')),'up'):'')+(bset?row('Best setup',esc(bset[0])):'')+row('Rules kept',s.tradeDays?`${s.okDays} / ${s.tradeDays} days`:'—'),
     `<div class="sk">Money in, money out</div><div class="sbig">${esc(money(s.sales))}</div><div class="ss">Came in from sales.</div>`+row('Spent',esc(money(s.spend)),s.spend?'dn':'')+(top?row('Top spend',esc(lab(SPEND,top[0]))+' · '+esc(money(top[1]))):'')+row('Tax put aside',esc(money(s.taxSet))),
     `<div class="sk">Mind</div><div class="sbig">${pages}</div><div class="ss">Pages read${fin?`, and ${fin} book${fin==1?'':'s'} finished`:''}.</div>`+(bestH?row('Best streak',esc(bestH.n)+' · '+bestH.s+' days'):'')+row('Habits checked today',`${hs.filter(h=>(h.log||{})[today()]).length} / ${hs.length}`),
-    `<div class="sk">So far</div><div class="sbig">${(T.total/goal*100).toFixed(1)}%</div><div class="ss">of the way to ${goal===1e6?'£1M':esc(g0.format(goal))}. You’re at ${esc(money(T.total))}.</div>`+(q.date?row('At this pace',esc(whenTxt(q))):'')+row('Needed a day',esc(money(q.need||0)))+`<div class="send">Keep going.</div>`
+    `<div class="sk">So far</div><div class="sbig">${(T.total/goal*100).toFixed(1)}%</div><div class="ss">of the way to ${goal===1e6?'£1M':esc(g0.format(goal))}. You’re at ${esc(money(T.total))}.</div>`+(q.date?row('At this pace',esc(whenTxt(q))):'')+row('Needed a trading day',esc(money(q.need||0)))+`<div class="send">Keep going.</div>`
   ];
 }
 function showSlide(i){sIdx=Math.max(0,Math.min(sSlides.length-1,i));$('#sBars').innerHTML=sSlides.map((_,j)=>`<i class="${j<=sIdx?'on':''}"></i>`).join('');const c=$('#sCard');c.innerHTML=sSlides[sIdx]+`<div class="sfoot"><span>Project 1M</span><span>${sIdx+1} / ${sSlides.length}</span></div>`;c.classList.remove('in');void c.offsetWidth;c.classList.add('in')}

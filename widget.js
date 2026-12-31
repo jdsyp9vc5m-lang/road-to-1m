@@ -44,7 +44,7 @@ function view(d, today = todayN()) {
   const fresh = d.d === keyOf(today), p = plan(d, today), made = fresh ? d.made : 0, hd = fresh ? d.hd : 0, pg = fresh ? d.pg : 0;
   const clamp = x => Math.max(0, Math.min(1, x));
   const rings = [p.target > 0 ? clamp(p.credit / p.target) : 0, d.ht ? clamp(hd / d.ht) : 0, clamp(pg / d.goal)];
-  return { p, made, hd, ht: d.ht, pg, goal: d.goal, rings, score: Math.round((rings[0] + rings[1] + rings[2]) / 3 * 100), money: d.money, pages: d.pages, today };
+  return { p, made, hd, ht: d.ht, pg, goal: d.goal, rings, score: Math.round((isTrading(today) ? (rings[0] + rings[1] + rings[2]) / 3 : (rings[1] + rings[2]) / 2) * 100), money: d.money, pages: d.pages, today };
 }
 
 /* ---------- saving ---------- */
