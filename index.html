@@ -710,6 +710,7 @@ nav.min .in,nav.min a.add span{width:60px;height:60px}
 #toast button{flex:none;border-radius:99px;min-height:36px;padding:4px 14px}
 @media (display-mode:standalone) and (prefers-color-scheme:light){body::after{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top);background:rgba(0,0,0,.42);z-index:40;pointer-events:none}}
 .wgO{margin:16px 0 0;padding-left:22px;display:grid;gap:16px}.wgO button{width:100%}.wgO a{color:inherit;font-weight:600}
+#hbDay{margin:0 0 6px}.dots i{cursor:pointer}.dots i.sel{outline:2px solid var(--ink);outline-offset:2px}
 /* ---------- charts tab + one calendar per habit ---------- */
 #chList button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:none;box-shadow:none!important;border:0;border-radius:0;padding:0 4px;min-height:54px;font-weight:600}
 #chList button:active{transform:none}
@@ -1026,8 +1027,9 @@ nav.min .in,nav.min a.add span{width:60px;height:60px}
   <p class="lead">Cut the habits holding you back, build the ones that move you forward, and read more in 2027.</p>
 
   <div class="card">
-    <div class="ct"><h3>Today’s check-in</h3><span class="small" id="hbDate"></span></div>
+    <div class="ct"><h3>Check-in</h3><span class="small" id="hbDate"></span></div>
     <p class="cs">Check in once a day. For a bad habit, tap Clean if you stayed off it or Slipped if you didn’t. For a good habit, tap Done or Didn’t do it.</p>
+    <div class="seg" id="hbDay"><button type="button" data-n="1">Yesterday</button><button type="button" data-n="0">Today</button></div>
     <div class="list" id="hbList"></div>
     <details id="hbAddD"><summary>Add a habit</summary>
       <form id="fHb" style="margin-top:6px">
@@ -1989,12 +1991,17 @@ async function putDoc(coll,key,o){st[key][o.id]=o;saveLocal();render()}
 async function delDoc(coll,key,id){delete st[key][id];saveLocal();render()}
 function hbStreak(h){const L=h.log||{};let d=today();if(L[d]===undefined)d=dAdd(d,-1);let n=0;const good=h.kind==='quit'?'c':'d';while(L[d]===good){n++;d=dAdd(d,-1)}return n}
 function hbBest(h){const L=h.log||{},good=h.kind==='quit'?'c':'d',ks=Object.keys(L).filter(k=>L[k]===good).sort();let best=0,run=0,prev=null;for(const k of ks){run=prev&&dAdd(prev,1)===k?run+1:1;best=Math.max(best,run);prev=k}return best}
-let hbKind='quit';
+let hbKind='quit',hbPick='',hbAt='';
+/* the day being checked in: today, unless another one was picked since the app last showed this tab */
+const hbD=()=>{const t=today();if(hbAt!==t){hbAt=t;hbPick=''}return hbPick||t};
+addEventListener('hashchange',()=>{hbPick=''});
+$('#hbDay').addEventListener('click',e=>{const b=e.target.closest('button');if(b){hbPick=b.dataset.n==='1'?dAdd(today(),-1):'';renderHabits()}});
+$('#hbList').addEventListener('click',e=>{const i=e.target.closest('.dots [data-dk]');if(i){hbPick=i.dataset.dk;renderHabits()}});
 function renderHabits(){
   const hs=Object.values(st.habits||{}).sort((a,b)=>(a.kind===b.kind?(a.ts||0)-(b.ts||0):a.kind==='quit'?-1:1)),td=today();
-  $('#hbDate').textContent=fmtD(td);
-  $('#hbList').innerHTML=hs.map(h=>{const L=h.log||{},v=L[td],s=hbStreak(h),q=h.kind==='quit';
-    const dots=Array.from({length:14},(_,i)=>{const k=dAdd(td,i-13),x=L[k];const c=x==='c'||x==='d'?'var(--up)':x==='s'?'var(--red)':'var(--line)';return `<i style="background:${c}" title="${esc(fmtD(k))}"></i>`}).join('');
+  const sel=hbD();$('#hbDate').textContent=fmtD(sel);$$('#hbDay button').forEach(b=>b.setAttribute('aria-pressed',sel===dAdd(td,-b.dataset.n)));
+  $('#hbList').innerHTML=hs.map(h=>{const L=h.log||{},v=L[sel],s=hbStreak(h),q=h.kind==='quit';
+    const dots=Array.from({length:14},(_,i)=>{const k=dAdd(td,i-13),x=L[k];const c=x==='c'||x==='d'?'var(--up)':x==='s'?'var(--red)':'var(--line)';return `<i data-dk="${k}" class="${k===sel&&sel!==td?'sel':''}" style="background:${c}" title="${esc(fmtD(k))}"></i>`}).join('');
     const btns=q?`<button class="${v==='c'?'on':''}" data-hc="${esc(h.id)}">Clean</button><button class="${v==='s'?'on bad':''}" data-hs="${esc(h.id)}">Slipped</button>`:`<button class="${v==='d'?'on':''}" data-hd="${esc(h.id)}">Done</button><button class="${v==='s'?'on bad':''}" data-hs="${esc(h.id)}">Didn’t do it</button>`;
     return `<div class="hb"><div class="hbt"><div><div class="t">${esc(h.name)}</div><div class="m">${s} day${s==1?'':'s'} ${q?'clean':'in a row'} · best ${hbBest(h)}</div></div><button class="x" data-hx="${esc(h.id)}" aria-label="Remove habit">Remove</button></div><div class="dots">${dots}</div><div class="hbb">${btns}</div></div>`}).join('')||'<p class="small">No habits yet.</p>';
 }
@@ -2004,10 +2011,10 @@ document.addEventListener('click',e=>{
   const c=e.target.closest('[data-hc],[data-hs],[data-hd],[data-hx]');if(!c)return;
   const id=c.dataset.hc||c.dataset.hs||c.dataset.hd||c.dataset.hx,h=st.habits[id];if(!h)return;
   if(c.dataset.hx){const copy={...h};delDoc('habits','habits',id);toast('Habit removed',()=>putDoc('habits','habits',copy));return}
-  const val=c.dataset.hc?'c':c.dataset.hs?'s':'d',log={...(h.log||{})},td=today();
+  const val=c.dataset.hc?'c':c.dataset.hs?'s':'d',log={...(h.log||{})},td=hbD();
   if(log[td]===val)delete log[td];else log[td]=val;
   putDoc('habits','habits',{...h,log});
-  if(val==='s'&&log[td])toast(h.kind!=='quit'?'Logged. Go again tomorrow.':'Logged. Tomorrow is day one again, you’ve got this.');
+  if(val==='s'&&log[td])toast(td!==today()?'Logged for '+fmtD(td):h.kind!=='quit'?'Logged. Go again tomorrow.':'Logged. Tomorrow is day one again, you’ve got this.');
 });
 
 /* ---------- reading ---------- */
