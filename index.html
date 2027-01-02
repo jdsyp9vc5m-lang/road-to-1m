@@ -778,7 +778,8 @@ nav.min .in,nav.min a.add span{width:60px;height:60px}
 #chList .row2{display:flex;justify-content:flex-end;gap:4px}#chList .row2 button{margin:0;padding:0 12px}#chList .row2 button:last-child{color:var(--ink)}
 .tc.nj{cursor:default}
 #toast{z-index:70}
-#jrAskB{flex:none;white-space:nowrap}
+/* the glass edge scrolls with long content and leaves a line across it */
+.shP:has(#jE)::before{display:none}
 </style>
 </head>
 <body>
@@ -955,7 +956,6 @@ nav.min .in,nav.min a.add span{width:60px;height:60px}
   <h2>Journal</h2>
   <div id="jrGuard"></div>
   <button class="pri" id="jrNew">Add a trade</button>
-  <div class="card hide" id="jrAsk"><div class="ct" style="align-items:center;margin:0"><h3>Add your confluences and draws</h3><button type="button" id="jrAskB">Paste them</button></div></div>
   <div class="card">
     <div class="ct" style="align-items:center"><h3 id="chYear"></h3><span class="calNav" id="chNav"><button type="button" data-chy="-1" aria-label="Previous year">‹</button><button type="button" data-chy="1" aria-label="Next year">›</button></span></div>
     <div id="chList"></div>
@@ -1851,8 +1851,10 @@ $('#chList').addEventListener('click',e=>{
   const a=$(chm?`#chList [data-chm="${chm}"]`:`#chList [data-chd="${chd}"]`);if(a)scrollBy(0,a.getBoundingClientRect().top-y);
 });
 
-/* ---------- journal: one entry per trade, built around the screenshot. The lists live in cfg.lists on the phone, never in this file ---------- */
-const jLists=()=>({conf:[],dol:[],...(cfg().lists||{})});
+/* ---------- journal: one entry per trade, built around the screenshot. ---------- */
+/* the starting lists; once one is edited on the phone, that version is used instead */
+const jDef={"conf": ["Fair value gap", "Inverse FVG", "Order block", "Breaker", "Inverse wick", "Rejection block", "Range", "SMT", "SFV", "AMD", "Liquidity taken", "Displacement", "Discount / Premium"], "dol": ["Low resistance", "Equal highs / Equal lows", "Asia high / Asia low", "London high / London low", "NY AM high / NY AM low", "NY PM high / NY PM low", "Previous day high / Previous day low", "Previous week high / Previous week low", "Previous month high / Previous month low", "Major swing high / Major swing low", "Protected high / Protected low", "0.5 of a range", "Stacked draws"]};
+const jLists=()=>{const L=cfg().lists||{};return{conf:L.conf?.length?L.conf:jDef.conf,dol:L.dol?.length?L.dol:jDef.dol}};
 /* "One thing / Another thing" shows the first part on a long and the second on a short */
 const jSplit=s=>{const i=s.indexOf(' / ');return i<0?[s,s]:[s.slice(0,i).trim(),s.slice(i+3).trim()]};
 const jName=(s,dir)=>dir?jSplit(s)[dir==='short'?1:0]:s;
@@ -1941,15 +1943,14 @@ function renderWork(){const tr=jrList(),g={};$$('#wkSeg button').forEach(b=>b.se
   for(const t of tr)for(const k of wk==='dir'?[t.dir==='short'?'Short':'Long']:wk==='conf'?jTags(t):t.dol||[])(g[k]=g[k]||[]).push(t);
   $('#wkList').innerHTML=Object.entries(g).map(([k,ts])=>{const w=ts.filter(t=>t.res==='win').length,n=ts.filter(t=>t.res!=='be').length;return{k,n:ts.length,wr:n?w/n*100:0,p:ts.reduce((a,t)=>a+(+t.pnl||0),0)}}).sort((a,b)=>b.p-a.p).map(r=>`<div><div class="h"><span><b>${esc(r.k)}</b></span><span>${Math.round(r.wr)}% of ${r.n} · <b class="${r.p>0?'up':r.p<0?'dn':''}">${esc(signed(r.p))}</b></span></div><div class="bar"><i style="width:${r.wr}%"></i></div></div>`).join('')||'<p class="small">Nothing logged yet.</p>'}
 $('#wkSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){wk=b.dataset.wk;renderWork()}});
-/* the lists are pasted in once as plain text: a line that says Confluences, then a line that says Draws */
+/* the lists are edited as plain text: a line that says Confluences, then a line that says Draws */
 const jText=L=>L.conf.length||L.dol.length?'Confluences\n'+L.conf.join('\n')+'\n\nDraws\n'+L.dol.join('\n'):'';
 let jShown='';
-function jFill(){const L=jLists(),x=jText(L);$('#jrAsk').classList.toggle('hide',!!x);if($('#liAll').value===jShown){$('#liAll').value=x;jShown=x}}
+function jFill(){const L=jLists(),x=jText(L);if($('#liAll').value===jShown){$('#liAll').value=x;jShown=x}}
 $('#fLists').addEventListener('submit',e=>{e.preventDefault();const L={conf:[],dol:[]};let k='conf';
   for(let s of $('#liAll').value.split('\n')){s=s.replace(/^[\s•*-]+/,'').trim();if(!s)continue;
     if(/^confluences?:?$/i.test(s))k='conf';else if(/^draws?( on liquidity)?:?$/i.test(s))k='dol';else if(!L[k].includes(s))L[k].push(s)}
   st.cfg.lists=L;$('#liAll').blur();jShown=$('#liAll').value;saveCfg();toast(`Saved ${L.conf.length} confluences and ${L.dol.length} draws`)});
-$('#jrAskB').addEventListener('click',()=>{$('#fLists').scrollIntoView({block:'center'});$('#liAll').focus({preventScroll:true})});
 /* ---------- personal account ---------- */
 function timeline(arr){
   const c=cfg();let bal=num(c.tradeStart);const pct={},td=today();let sod=null,dep=num(c.tradeStart),wd=0,todayPnl=0,todayN=0;
