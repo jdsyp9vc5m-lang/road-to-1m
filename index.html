@@ -560,7 +560,7 @@ nav .in a{flex:1 1 0;min-height:0;height:100%;overflow:hidden;white-space:nowrap
 nav .in a.on{color:var(--ink)}
 nav .in a svg{width:24px;height:24px}
 nav .in a:active{transform:scale(1.08)}
-nav .in i.lens{position:absolute;left:4px;top:4px;bottom:4px;width:calc((100% - 8px)/4);border-radius:28px;background:var(--lens);box-shadow:inset 0 .5px 0 light-dark(rgba(255,255,255,.7),rgba(255,255,255,.22)),inset 0 -.5px 0 light-dark(rgba(0,0,0,.05),rgba(255,255,255,.08));transition:transform .48s var(--spring),opacity .2s;transform:translateX(calc(var(--i,0)*100%))}
+nav .in i.lens{position:absolute;left:4px;top:4px;bottom:4px;width:calc((100% - 8px)/5);border-radius:28px;background:var(--lens);box-shadow:inset 0 .5px 0 light-dark(rgba(255,255,255,.7),rgba(255,255,255,.22)),inset 0 -.5px 0 light-dark(rgba(0,0,0,.05),rgba(255,255,255,.08));transition:transform .48s var(--spring),opacity .2s;transform:translateX(calc(var(--i,0)*100%))}
 nav.none .lens{opacity:0}
 nav.min .in{width:56px;height:56px}
 nav.min .in a:not(.on){flex-grow:0;opacity:0;pointer-events:none}
@@ -710,6 +710,31 @@ nav.min .in,nav.min a.add span{width:60px;height:60px}
 #toast button{flex:none;border-radius:99px;min-height:36px;padding:4px 14px}
 @media (display-mode:standalone) and (prefers-color-scheme:light){body::after{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top);background:rgba(0,0,0,.42);z-index:40;pointer-events:none}}
 .wgO{margin:16px 0 0;padding-left:22px;display:grid;gap:16px}.wgO button{width:100%}.wgO a{color:inherit;font-weight:600}
+/* ---------- charts tab + one calendar per habit ---------- */
+#chList button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:none;box-shadow:none!important;border:0;border-radius:0;padding:0 4px;min-height:54px;font-weight:600}
+#chList button:active{transform:none}
+#chList .chm{border-top:.5px solid var(--line)}#chList .chm:first-child{border-top:0}
+#chList .chm>button{font-size:17px}
+#chList button .n{margin-left:auto;font-size:14px;font-weight:500;color:var(--mute)}
+#chList button .n.up{color:var(--up)}#chList button .n.dn{color:var(--red)}
+#chList button svg{width:16px;height:16px;flex:none;color:var(--mute);transition:transform .25s}
+#chList button[aria-expanded=true] svg{transform:rotate(90deg)}
+#chList button:disabled{opacity:.35}
+#chList .chd{border-top:.5px solid var(--line)}
+#chList .chd>button{font-size:15px;min-height:60px}
+#chList .th{width:64px;height:42px;border-radius:10px;background:var(--soft);flex:none;overflow:hidden}
+#chList .th img{width:100%;height:100%;object-fit:cover;display:block}
+.chb{padding:2px 4px 18px}
+.chp{margin:0 0 6px}.chp img{width:100%;min-height:120px;border-radius:20px;display:block;background:var(--soft);cursor:zoom-in}
+#chList .chp button{width:auto;min-height:40px;margin-left:auto;font-size:13px;font-weight:500;color:var(--mute)}
+#chList .chb .add{justify-content:center;background:var(--fill);border-radius:99px;min-height:46px;margin-top:12px;font-size:15px}
+.chb .calTr{margin-top:0}.chb .calTr .r:first-child{border-top:0}
+.chb .calTr .r.nj{cursor:default}
+#viewer{z-index:60}
+.hmn{display:flex;gap:10px;align-items:baseline;position:sticky;left:0;width:max-content;max-width:var(--hmw,300px);font-size:14px;font-weight:600;margin:16px 0 7px}
+.hmn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.hmn span{font-size:12.5px;font-weight:500;color:var(--mute);white-space:nowrap}.hmn span.up{color:var(--up)}.hmn span.dn{color:var(--red)}
+#hmH>.hmn:first-child{margin-top:6px}
 </style>
 </head>
 <body>
@@ -773,7 +798,7 @@ nav.min .in,nav.min a.add span{width:60px;height:60px}
   <div class="card">
     <div class="ct" style="align-items:center"><h3>Your days</h3><select id="hmYear" aria-label="Year"></select></div>
     <div class="seg" id="hmSeg"><button type="button" data-m="money" aria-pressed="true">Money</button><button type="button" data-m="pages">Pages</button><button type="button" data-m="habits">Habits</button></div>
-    <div class="hmw" id="hmW"><div><div class="hmm" id="hmM"></div><div class="hm" id="hHeat"></div></div></div>
+    <div class="hmw" id="hmW"><div><div class="hmm" id="hmM"></div><div class="hm" id="hHeat"></div><div id="hmH" class="hide"></div></div></div>
     <div class="hml" id="hmL"></div>
     <p class="small" id="hHeatS" style="margin:6px 0 0"></p>
   </div>
@@ -973,6 +998,17 @@ nav.min .in,nav.min a.add span{width:60px;height:60px}
   <div class="card">
     <div class="ct"><h3>All trades</h3></div>
     <div class="list" id="jrList"></div>
+  </div>
+</section>
+
+<!-- CHARTS -->
+<section class="v" id="v-charts">
+  <h2>Charts</h2>
+  <button class="pri" id="chToday">Add today’s chart</button>
+  <input type="file" id="chFile" accept="image/*" multiple class="hide">
+  <div class="card">
+    <div class="ct" style="align-items:center"><h3 id="chYear"></h3><span class="calNav" id="chNav"><button type="button" data-chy="-1" aria-label="Previous year">‹</button><button type="button" data-chy="1" aria-label="Next year">›</button></span></div>
+    <div id="chList"></div>
   </div>
 </section>
 
@@ -1187,6 +1223,7 @@ nav.min .in,nav.min a.add span{width:60px;height:60px}
 <nav><div class="in"><i class="lens"></i>
   <a href="#home" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></svg>Home</a>
   <a href="#journal" data-v="journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/></svg>Journal</a>
+  <a href="#charts" data-v="charts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M7 15l3.5-4 3 2.5L17 9"/></svg>Charts</a>
   <a href="#habits" data-v="habits"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>Habits</a>
   <a href="#review" data-v="review"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V12M12 20V5M19 20v-9"/></svg>Insights</a>
 </div>
@@ -1223,10 +1260,10 @@ const DEF={goal:1000000,deadline:'2027-12-31',cashStart:0,tradeStart:0,invStart:
 
 /* ---------- state + storage: everything stays on this phone ---------- */
 const LS='project1m.v1';
-let st={entries:{},jr:{},habits:{},books:{},cfg:{...DEF}};
+let st={entries:{},jr:{},habits:{},books:{},charts:{},cfg:{...DEF}};
 function loadLocal(){
   const raw=localStorage.getItem(LS);if(!raw)return;
-  try{const s=JSON.parse(raw);st={entries:s.entries||{},jr:s.jr||{},habits:s.habits||{},books:s.books||{},cfg:{...DEF,...s.cfg}}}
+  try{const s=JSON.parse(raw);st={entries:s.entries||{},jr:s.jr||{},habits:s.habits||{},books:s.books||{},charts:s.charts||{},cfg:{...DEF,...s.cfg}}}
   catch(e){try{localStorage.setItem(LS+'.unreadable',raw)}catch(x){}}
 }
 try{loadLocal()}catch(e){}
@@ -1401,11 +1438,12 @@ function render(){
   if(v==='plan'){renderPlan(arr,T);renderWhatIf()}
   if(v==='review'){bkInfo();renderReview(arr);renderSubs();renderChart(arr);renderNW(arr,T);renderNoticed(arr);renderTimes();$('#rcTitle').textContent=fmtM(today().slice(0,7))}
   if(v==='journal'){renderJournal();renderAccount();renderSize();renderGuard();renderCal()}
+  if(v==='charts')renderCharts();
   if(v==='habits'){renderHabits();renderReading()}
 }
 
 /* ---------- routing ---------- */
-const VIEWS=['home','add','history','plan','review','journal','habits'];
+const VIEWS=['home','add','history','plan','review','journal','charts','habits'];
 const view=()=>{const h=location.hash.slice(1);return VIEWS.includes(h)?h:'home'};
 function route(){const v=view();$$('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$$('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));if(v==='review')fillSettings();if(v==='add'&&!editing)resetForm();render();window.scrollTo(0,0)}
 addEventListener('hashchange',route);
@@ -1604,19 +1642,37 @@ function renderHeat(arr){
   for(let w=0;w<W;w++)for(let k=0;k<7;k++){const key=ymd(d),fut=d.getFullYear()!==hmYear;
     if(d.getDate()===1&&!fut&&w-last>=3){mons+=`<span style="grid-column:${w+1}">${MONTHS[d.getMonth()]}</span>`;last=w}
     const c=col(key);cells+=`<i class="${fut?'f':''}${key===hmSel?' sel':''}" data-k="${key}"${c?` style="background:${c}"`:''}></i>`;d.setDate(d.getDate()+1)}
-  $('#hmM').innerHTML=mons;$('#hHeat').innerHTML=cells;
+  $('#hmM').innerHTML=mons;
+  const hab=hmMode==='habits';$('#hHeat').classList.toggle('hide',hab);$('#hmH').classList.toggle('hide',!hab);
+  let hbSum='';
+  if(!hab){$('#hHeat').innerHTML=cells;$('#hmH').innerHTML=''}
+  else{
+    /* one calendar per habit: log[day] is true if kept, false if slipped */
+    const maps=Object.values(st.habits||{}).sort((a,b)=>(a.kind===b.kind?(a.ts||0)-(b.ts||0):a.kind==='quit'?-1:1)).map(h=>({n:h.name,log:Object.fromEntries(Object.entries(h.log||{}).map(([k,v])=>[k,v!=='s']))}));
+    const rules={};arr.forEach(e=>{if(e.t==='trade'&&typeof e.ok==='boolean')rules[e.d]=rules[e.d]!==false&&e.ok});
+    if(Object.keys(rules).length)maps.push({n:'Trading rules',log:rules,rules:true});
+    if($('#hmW').clientWidth)$('#hmH').style.setProperty('--hmw',$('#hmW').clientWidth+'px');
+    $('#hmH').innerHTML=maps.map(({n,log})=>{
+      const v=log[hmSel],ys=Object.keys(log).filter(k=>+k.slice(0,4)===hmYear),g=ys.filter(k=>log[k]).length;
+      const tag=hmSel?(v===undefined?['','Not logged']:v?['up','Kept']:['dn','Slipped']):['',ys.length?`${g} kept${ys.length>g?` · ${ys.length-g} slipped`:''}`:'Nothing yet'];
+      let c='';const d=new Date(start);
+      for(let i=0;i<W*7;i++){const k=ymd(d),x=log[k];c+=`<i class="${d.getFullYear()!==hmYear?'f':''}${k===hmSel?' sel':''}" data-k="${k}"${x===undefined?'':` style="background:var(--${x?'up':'red'})"`}></i>`;d.setDate(d.getDate()+1)}
+      return `<div class="hmn"><b>${esc(n)}</b><span class="${tag[0]}">${tag[1]}</span></div><div class="hm">${c}</div>`}).join('');
+    const k=hmSel||today(),hs=maps.filter(x=>!x.rules||x.log[k]!==undefined);
+    hbSum=maps.length?`${hmSel?fmtD(k):'Today'} · ${hs.filter(x=>x.log[k]).length} of ${hs.length} kept`:'No habits yet';
+  }
   if(hmScrolled!==hmYear){const wr=$('#hmW');if(wr.clientWidth){hmScrolled=hmYear;const wk=hmYear===cy?Math.floor((t-start)/864e5/7):hmYear<cy?W:0;requestAnimationFrame(()=>{wr.scrollLeft=Math.max(0,(wk+1)*15-wr.clientWidth+30)})}}
-  $('#hmL').innerHTML=hmMode==='habits'?'<span>Kept</span><i style="background:var(--up)"></i><span style="margin-left:10px">Broke</span><i style="background:var(--red)"></i>':'<span>Less</span>'+HLV.map(p=>`<i style="background:${hmix(HMC[hmMode],p)}"></i>`).join('')+'<span>More</span>';
+  $('#hmL').innerHTML=hmMode==='habits'?'<span>Kept</span><i style="background:var(--up)"></i><span style="margin-left:10px">Slipped</span><i style="background:var(--red)"></i>':'<span>Less</span>'+HLV.map(p=>`<i style="background:${hmix(HMC[hmMode],p)}"></i>`).join('')+'<span>More</span>';
   const ks=Object.keys(m);let s='';
   if(hmSel){const v=m[hmSel];s=fmtD(hmSel)+' · '+(hmMode==='money'?(v==null?'Nothing logged':signed(v)):hmMode==='pages'?(v||0)+' pages':(v?`${v.g} kept · ${v.b} broke`:'Nothing logged'))}
   else if(hmMode==='money'){const vs=ks.map(k=>m[k]);s=ks.length?`${vs.filter(v=>v>0).length} green days · best ${signed(Math.max(...vs))}`:''}
   else if(hmMode==='pages'){const tot=ks.reduce((a,k)=>a+m[k],0);s=ks.length?`${tot} pages · ${ks.length} days read`:''}
-  else{const g=ks.filter(k=>!m[k].b&&m[k].g).length,r=ks.filter(k=>m[k].b).length;s=ks.length?`${g} days kept · ${r} days broke`:''}
+  if(hab)s=hbSum;
   $('#hHeatS').textContent=s;
 }
 $('#hmSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;hmMode=b.dataset.m;hmSel=null;$$('#hmSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderHeat(list())});
 $('#hmYear').addEventListener('change',e=>{hmYear=+e.target.value;hmSel=null;renderHeat(list())});
-$('#hHeat').addEventListener('click',e=>{const c=e.target.closest('i[data-k]');if(!c)return;hmSel=hmSel===c.dataset.k?null:c.dataset.k;renderHeat(list())});
+$('#hmW').addEventListener('click',e=>{const c=e.target.closest('i[data-k]');if(!c)return;hmSel=hmSel===c.dataset.k?null:c.dataset.k;renderHeat(list())});
 
 /* ---------- income split ---------- */
 const splitP=()=>{const c=cfg(),t=Math.max(0,num(c.splitTrade)),i=Math.max(0,num(c.splitInv)),x=num(c.taxPct);return{tax:x,trade:t,inv:i,keep:Math.max(0,100-x-t-i)}};
@@ -1707,9 +1763,9 @@ function openJr(t){
   $('#jrCard').scrollIntoView({block:'start'});
 }
 function closeJr(){jrEdit=null;$('#jrCard').classList.add('hide');$('#jrNew').classList.remove('hide')}
-async function compress(file){
-  const bmp=await createImageBitmap(file);let w=bmp.width,h=bmp.height,max=1280,q=.78,out='';
-  for(let k=0;k<4;k++){const s=Math.min(1,max/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<230000)break;max*=.8;q-=.1}
+async function compress(file,max=1280,cap=230000){
+  const bmp=await createImageBitmap(file);let w=bmp.width,h=bmp.height,q=.78,out='';
+  for(let k=0;k<4;k++){const s=Math.min(1,max/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<cap)break;max*=.8;q-=.1}
   return out;
 }
 async function getShot(id){
@@ -1746,6 +1802,79 @@ document.addEventListener('click',async e=>{
 $('#vClose').addEventListener('click',()=>$('#viewer').classList.add('hide'));
 $('#viewer').addEventListener('click',e=>{if(e.target.id==='viewer')$('#viewer').classList.add('hide')});
 
+
+/* ---------- charts: a picture of the day's chart, by month and day. Details in the main store, pictures in IndexedDB ---------- */
+const chCache=new Map();let chY=0,chM='',chD='',chAt='',chFor='';
+const CHV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+const chOn=k=>Object.values(st.charts).filter(c=>c.d===k).sort((a,b)=>(a.ts||0)-(b.ts||0));
+const chRead=id=>shotStore('readonly',s=>s.get(id)).catch(()=>null);
+async function chGet(id){
+  if(chCache.has(id))return chCache.get(id);
+  const v=await chRead(id);if(v){chCache.set(id,v);if(chCache.size>12)chCache.delete(chCache.keys().next().value)}
+  return v||null;
+}
+/* small copy for the day list, made the first time it's needed */
+async function chThumb(id){
+  const k=id+'.t';if(shotCache[k])return shotCache[k];
+  let v=await chRead(k);
+  if(!v){const full=await chRead(id);if(!full)return null;
+    const im=new Image();im.src=full;try{await im.decode()}catch(e){return null}
+    const s=Math.max(192/im.width,126/im.height),c=document.createElement('canvas');c.width=192;c.height=126;
+    c.getContext('2d').drawImage(im,(192-im.width*s)/2,(126-im.height*s)/2,im.width*s,im.height*s);v=c.toDataURL('image/jpeg',.7);
+    shotStore('readwrite',t=>t.put(v,k)).catch(()=>{})}
+  return shotCache[k]=v;
+}
+async function chDrop(id){const c=st.charts[id];if(!c)return;const img=await chGet(id);
+  delete st.charts[id];saveLocal();render();
+  chCache.delete(id);delete shotCache[id+'.t'];
+  shotStore('readwrite',s=>{s.delete(id+'.t');return s.delete(id)}).catch(()=>{});
+  toast('Chart removed',async()=>{if(img&&await chPut(id,img)){st.charts[id]=c;saveLocal();render()}});
+}
+async function chPut(id,img){try{await shotStore('readwrite',s=>s.put(img,id));return true}catch(e){toast('No room to keep that chart on this phone');return false}}
+function chDay(k,trs){
+  const ps=chOn(k),open=k===chD,t=trs[k]||[],p=t.reduce((a,e)=>a+(+e.a||0),0),d=pd(k);
+  const body=!open?'':`<div class="chb">${ps.map(c=>`<div class="chp"><img data-chi="${esc(c.id)}" alt="Chart, ${esc(fmtD(k))}"><button type="button" data-chx="${esc(c.id)}">Remove</button></div>`).join('')}<div class="calTr">${t.map(e=>{const j=e.src==='jr'?st.jr[e.id.slice(3)]:null;return `<div class="r${j?'':' nj'}"${j?` data-jo="${esc(j.id)}"`:''}><span>${esc([e.tm,j?(j.mkt||'')+' '+(j.dir==='short'?'short':'long'):'Trading',e.note].filter(Boolean).join(' · '))}</span><b class="${e.a>0?'up':e.a<0?'dn':''}">${esc(signed(+e.a||0))}</b></div>`}).join('')||'<p class="small" style="margin:0">No trades logged</p>'}</div><button type="button" class="add" data-cha="${k}">Add chart</button></div>`;
+  return `<div class="chd"><button type="button" data-chd="${k}" aria-expanded="${open}"><span class="th">${ps[0]?`<img data-cht="${esc(ps[0].id)}" alt="">`:''}</span><span>${d.toLocaleDateString('en-GB',{weekday:'short'})} ${d.getDate()}</span><span class="n ${t.length?p>0?'up':p<0?'dn':'':''}">${t.length?esc(signed(p)):''}</span>${CHV}</button>${body}</div>`;
+}
+function renderCharts(){
+  const td=today();if(chAt!==td){chAt=td;chY=+td.slice(0,4);chM=td.slice(0,7);chD=td}
+  const trs={};list().forEach(e=>{if(e.t==='trade'&&e.src!=='eod')(trs[e.d]=trs[e.d]||[]).push(e)});
+  Object.values(trs).forEach(t=>t.sort((a,b)=>(a.tm||'')<(b.tm||'')?-1:1));
+  const ks=Object.values(st.charts).map(c=>c.d),first=Math.min(+td.slice(0,4),...ks.concat(Object.keys(trs)).map(k=>+k.slice(0,4))),n={};
+  ks.forEach(k=>n[k.slice(0,7)]=(n[k.slice(0,7)]||0)+1);
+  $('#chYear').textContent=chY;
+  $('#chNav').classList.toggle('hide',first>=+td.slice(0,4));
+  $('#chNav [data-chy="-1"]').disabled=chY<=first;$('#chNav [data-chy="1"]').disabled=chY>=+td.slice(0,4);
+  $('#chList').innerHTML=Array.from({length:12},(_,i)=>{
+    const m=chY+'-'+String(i+1).padStart(2,'0'),open=m===chM,fut=m>td.slice(0,7);let days='';
+    if(open&&!fut)for(let k=new Date(chY,i+1,0).getDate();k>0;k--){const d=m+'-'+String(k).padStart(2,'0');if(d<=td||trs[d])days+=chDay(d,trs)}
+    return `<div class="chm"><button type="button" data-chm="${m}" aria-expanded="${open}"${fut?' disabled':''}><span>${fmtM(m).split(' ')[0]}</span><span class="n">${n[m]?n[m]+(n[m]===1?' chart':' charts'):''}</span>${CHV}</button>${days}</div>`}).join('');
+  $$('#chList [data-cht]').forEach(async im=>{const s=await chThumb(im.dataset.cht);if(s)im.src=s;else im.remove()});
+  $$('#chList [data-chi]').forEach(async im=>{const s=await chGet(im.dataset.chi);if(s)im.src=s;else im.alt='Picture not found'});
+}
+const chPick=k=>{chFor=k;$('#chFile').value='';$('#chFile').click()};
+$('#chToday').addEventListener('click',()=>chPick(today()));
+$('#chNav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;chY+=+b.dataset.chy;chM=chD='';renderCharts()});
+$('#chFile').addEventListener('change',async e=>{
+  const fs=[...e.target.files],k=chFor;if(!fs.length||!k)return;let n=0,bad=0;$('#chToday').disabled=true;
+  for(const f of fs){let img;try{img=await compress(f,1800,450000)}catch(x){bad++;continue}
+    const id='ch-'+uid();if(!await chPut(id,img))break;
+    st.charts[id]={id,d:k,ts:Date.now()};
+    if(!saveLocal()){delete st.charts[id];shotStore('readwrite',s=>s.delete(id)).catch(()=>{});break}
+    n++}
+  $('#chToday').disabled=false;chY=+k.slice(0,4);chM=k.slice(0,7);chD=k;render();
+  if(bad)toast(bad===1?'Couldn’t read one of those pictures':`Couldn’t read ${bad} of those pictures`);else if(n)toast(n===1?'Chart added':n+' charts added');
+});
+$('#chList').addEventListener('click',e=>{
+  const b=e.target.closest('button'),im=e.target.closest('[data-chi]');
+  if(im&&im.src){$('#vImg').src=im.src;$('#viewer').classList.remove('hide');return}
+  if(!b)return;const{chm,chd,cha,chx}=b.dataset;
+  if(cha){chPick(cha);return}if(chx){chDrop(chx);return}
+  if(chm){chM=chM===chm?'':chm;chD=''}else if(chd)chD=chD===chd?'':chd;
+  const y=b.getBoundingClientRect().top;renderCharts();
+  /* keep the tapped row under the finger when another one closes above it */
+  const a=$(chm?`#chList [data-chm="${chm}"]`:`#chList [data-chd="${chd}"]`);if(a)scrollBy(0,a.getBoundingClientRect().top-y);
+});
 
 /* ---------- personal account ---------- */
 function timeline(arr){
@@ -2147,7 +2276,7 @@ function renderWhatIf(){
 
 /* ---------- data backup ---------- */
 const BKAT='project1m.lastBackup';
-function bkData(){return{app:'project-1m',v:1,at:new Date().toISOString(),entries:st.entries,jr:st.jr,habits:st.habits,books:st.books,cfg:st.cfg}}
+function bkData(){return{app:'project-1m',v:1,at:new Date().toISOString(),entries:st.entries,jr:st.jr,habits:st.habits,books:st.books,charts:st.charts,cfg:st.cfg}}
 function bkInfo(){
   const n=Object.keys(st.entries).length+Object.keys(st.jr||{}).length,at=localStorage.getItem(BKAT);
   const d=at?Math.round((pd(today())-pd(at))/864e5):null;
@@ -2155,20 +2284,27 @@ function bkInfo(){
 }
 const bkDone=()=>{try{localStorage.setItem(BKAT,today())}catch(e){}bkInfo()};
 $('#bkSave').addEventListener('click',async()=>{
-  const o=bkData();o.shots={};
-  for(const t of Object.values(st.jr))if(t.img){const s=await getShot(t.id);if(s)o.shots[t.id]=s}
-  const f=new File([JSON.stringify(o)],`project-1m-backup-${today()}.json`,{type:'application/json'});
+  /* built in pieces: a year of pictures is too big for one string */
+  const parts=[JSON.stringify(bkData()).slice(0,-1),',"shots":{'];let n=0;
+  const put=(id,s)=>{if(s)parts.push((n++?',':'')+JSON.stringify(id)+':'+JSON.stringify(s))};
+  for(const t of Object.values(st.jr))if(t.img)put(t.id,await getShot(t.id));
+  for(const id of Object.keys(st.charts))put(id,await chRead(id));
+  parts.push('}}');
+  const f=new File(parts,`project-1m-backup-${today()}.json`,{type:'application/json'});
   if(navigator.canShare?.({files:[f]})){
     try{await navigator.share({files:[f]});bkDone();toast('Backup saved');return}catch(e){if(e.name==='AbortError')return}
   }
   const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),6e4);bkDone();
 });
-$('#bkCopy').addEventListener('click',async()=>{const t=JSON.stringify(bkData());try{await navigator.clipboard.writeText(t);bkDone();toast('Copied without screenshots')}catch(e){$('#bkD').open=true;$('#bkIn').value=t;$('#bkIn').select();toast('Copy blocked. Select the text and copy it.')}});
-$('#bkFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;$('#bkIn').value=await f.text();e.target.value='';$('#bkGo').scrollIntoView({block:'center'})});
+$('#bkCopy').addEventListener('click',async()=>{const t=JSON.stringify(bkData());try{await navigator.clipboard.writeText(t);bkDone();toast('Copied without pictures')}catch(e){$('#bkD').open=true;$('#bkIn').value=t;$('#bkIn').select();toast('Copy blocked. Select the text and copy it.')}});
+/* kept out of the text box: pictures make the file too big to show */
+let bkText='';
+$('#bkIn').addEventListener('input',()=>{bkText=''});
+$('#bkFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;bkText=await f.text();$('#bkIn').value='';$('#bkIn').placeholder=f.name;e.target.value='';$('#bkGo').scrollIntoView({block:'center'})});
 $('#bkMove').addEventListener('click',()=>{location.hash='review';setTimeout(()=>{$('#bkD').open=true;$('#bkD').scrollIntoView({block:'center'})},80)});
 let bkArm=0;
 const isObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
-$('#bkGo').addEventListener('click',async()=>{let o;try{o=JSON.parse($('#bkIn').value.trim())}catch(e){toast('That isn’t a full backup');return}
+$('#bkGo').addEventListener('click',async()=>{let o;try{o=JSON.parse(bkText||$('#bkIn').value.trim())}catch(e){toast('That isn’t a full backup');return}
   if(!isObj(o)||!isObj(o.entries)||!isObj(o.cfg)){toast('That isn’t a Project 1M backup');return}
   if(Date.now()-bkArm>4000){bkArm=Date.now();$('#bkGo').textContent='Tap again to restore';setTimeout(()=>{$('#bkGo').textContent='Restore'},4000);return}
   bkArm=0;$('#bkGo').textContent='Restoring…';$('#bkGo').disabled=true;
@@ -2179,12 +2315,16 @@ $('#bkGo').addEventListener('click',async()=>{let o;try{o=JSON.parse($('#bkIn').
     if(typeof s==='string'&&s.startsWith('data:image/')){if(await putShot(t.id,s))img=true;else lost++}
     st.jr[t.id]={...t,img};
   }
+  for(const c of Object.values(o.charts||{}))if(isObj(c)&&/^ch-\w+$/.test(c.id)&&day.test(c.d)){
+    const s=shots[c.id];
+    if(typeof s==='string'&&s.startsWith('data:image/')){if(await chPut(c.id,s))st.charts[c.id]=c;else lost++}
+  }
   for(const k of ['habits','books'])for(const x of Object.values(o[k]||{}))if(isObj(x)&&x.id)st[k][x.id]=x;
   if(isObj(o.cfg))st.cfg={...st.cfg,...o.cfg};
   const ok=saveLocal();if(!ok)st=JSON.parse(old);
   wiInit=false;$('#fD').value='';render();fillSettings();
   $('#bkGo').textContent='Restore';$('#bkGo').disabled=false;
-  if(ok){$('#bkIn').value='';$('#bkD').open=false;toast(lost?`Restored, but ${lost} screenshot${lost===1?'':'s'} didn’t fit`:'Backup restored')}
+  if(ok){bkText='';$('#bkIn').value='';$('#bkIn').placeholder='Or paste a backup here';$('#bkD').open=false;toast(lost?`Restored, but ${lost} picture${lost===1?'':'s'} didn’t fit`:'Backup restored')}
 });
 
 /* ---------- hero count-up ---------- */
@@ -2289,7 +2429,7 @@ document.addEventListener('click',e=>{
 {const _rt=renderToday;renderToday=function(a,T){_rt(a,T);wgShow()}}
 /* ---------- Liquid Glass: sliding tab highlight, tab bar that shrinks on scroll, title at the top ---------- */
 {
-  const N=$('nav'),tabs=$$('nav .in a'),TT={home:'Home',journal:'Journal',habits:'Habits',review:'Insights',add:'Add',plan:'Plan',history:'Activity'};
+  const N=$('nav'),tabs=$$('nav .in a'),TT={home:'Home',journal:'Journal',charts:'Charts',habits:'Habits',review:'Insights',add:'Add',plan:'Plan',history:'Activity'};
   let y0=0,run=0;
   const place=()=>{const i=tabs.findIndex(a=>a.dataset.v===view());N.classList.toggle('none',i<0);if(i>=0)N.style.setProperty('--i',i);N.classList.remove('min');y0=0;run=0;$('#tbT').textContent=TT[view()]};
   addEventListener('hashchange',place);place();
@@ -2309,7 +2449,7 @@ document.addEventListener('click',e=>{
   addEventListener('scroll',()=>{if(q||still.matches)return;q=requestAnimationFrame(()=>{q=0;const m=innerHeight*.17;W.style.transform=`translate3d(0,${-Math.min(m,Math.max(0,scrollY)*.09).toFixed(1)}px,0)`})},{passive:true});
   const I=$('nav .in'),N=$('nav'),T=$$('nav .in a');let x0=null,at=0,moved=false;
   I.addEventListener('pointerdown',e=>{if(N.classList.contains('min'))return;x0=e.clientX;moved=false});
-  addEventListener('pointermove',e=>{if(x0===null)return;if(!moved&&Math.abs(e.clientX-x0)<8)return;moved=true;const r=I.getBoundingClientRect();at=Math.max(0,Math.min(3,(e.clientX-r.left)/r.width*4-.5));I.classList.add('drag');N.classList.remove('none');N.style.setProperty('--i',at)});
+  addEventListener('pointermove',e=>{if(x0===null)return;if(!moved&&Math.abs(e.clientX-x0)<8)return;moved=true;const r=I.getBoundingClientRect();at=Math.max(0,Math.min(4,(e.clientX-r.left)/r.width*5-.5));I.classList.add('drag');N.classList.remove('none');N.style.setProperty('--i',at)});
   const end=go=>{if(x0===null)return;x0=null;I.classList.remove('drag');if(!moved)return;const v=go?T[Math.round(at)].dataset.v:view();if(v===view())N.style.setProperty('--i',Math.max(0,T.findIndex(a=>a.dataset.v===v)));else location.hash=v;setTimeout(()=>{moved=false},50)};
   addEventListener('pointerup',()=>end(true));addEventListener('pointercancel',()=>end(false));
   I.addEventListener('click',e=>{if(moved){e.preventDefault();e.stopPropagation()}},true);

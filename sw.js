@@ -1,5 +1,5 @@
 /* Keeps the app working with no signal. The cache name changes with every new version. */
-const CACHE='project1m-c6c45496ca';
+const CACHE='project1m-3e64f9ab49';
 const FILES=['./','manifest.webmanifest','icon-180.png','icon-512.png','widget.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.includes('1m-')&&n!==CACHE).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
