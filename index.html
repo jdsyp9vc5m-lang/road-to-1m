@@ -1662,10 +1662,10 @@ function renderHeat(arr){
     hbSum=maps.length?`${hmSel?fmtD(k):'Today'} · ${hs.filter(x=>x.log[k]).length} of ${hs.length} kept`:'No habits yet';
   }
   if(hmScrolled!==hmYear){const wr=$('#hmW');if(wr.clientWidth){hmScrolled=hmYear;const wk=hmYear===cy?Math.floor((t-start)/864e5/7):hmYear<cy?W:0;requestAnimationFrame(()=>{wr.scrollLeft=Math.max(0,(wk+1)*15-wr.clientWidth+30)})}}
-  $('#hmL').innerHTML=hmMode==='habits'?'<span>Kept</span><i style="background:var(--up)"></i><span style="margin-left:10px">Slipped</span><i style="background:var(--red)"></i>':'<span>Less</span>'+HLV.map(p=>`<i style="background:${hmix(HMC[hmMode],p)}"></i>`).join('')+'<span>More</span>';
+  $('#hmL').innerHTML=hmMode==='habits'?'<span>Kept</span><i style="background:var(--up)"></i><span style="margin-left:10px">Slipped</span><i style="background:var(--red)"></i>':hmMode==='money'?'<span>Loss</span>'+[...HLV].reverse().map(p=>`<i style="background:${hmix('var(--red)',p)}"></i>`).join('')+HLV.slice(1).map(p=>`<i style="background:${hmix(HMC.money,p)}"></i>`).join('')+'<span>Win</span>':'<span>Less</span>'+HLV.map(p=>`<i style="background:${hmix(HMC[hmMode],p)}"></i>`).join('')+'<span>More</span>';
   const ks=Object.keys(m);let s='';
   if(hmSel){const v=m[hmSel];s=fmtD(hmSel)+' · '+(hmMode==='money'?(v==null?'Nothing logged':signed(v)):hmMode==='pages'?(v||0)+' pages':(v?`${v.g} kept · ${v.b} broke`:'Nothing logged'))}
-  else if(hmMode==='money'){const vs=ks.map(k=>m[k]);s=ks.length?`${vs.filter(v=>v>0).length} green days · best ${signed(Math.max(...vs))}`:''}
+  else if(hmMode==='money'){const vs=ks.map(k=>m[k]);const nd=(n,w)=>`${n} ${w} day${n===1?'':'s'}`;s=ks.length?`${nd(vs.filter(v=>v>0).length,'green')} · ${nd(vs.filter(v=>v<0).length,'red')}`:''}
   else if(hmMode==='pages'){const tot=ks.reduce((a,k)=>a+m[k],0);s=ks.length?`${tot} pages · ${ks.length} days read`:''}
   if(hab)s=hbSum;
   $('#hHeatS').textContent=s;
@@ -1847,7 +1847,7 @@ function renderCharts(){
   $('#chNav [data-chy="-1"]').disabled=chY<=first;$('#chNav [data-chy="1"]').disabled=chY>=+td.slice(0,4);
   $('#chList').innerHTML=Array.from({length:12},(_,i)=>{
     const m=chY+'-'+String(i+1).padStart(2,'0'),open=m===chM,fut=m>td.slice(0,7);let days='';
-    if(open&&!fut)for(let k=new Date(chY,i+1,0).getDate();k>0;k--){const d=m+'-'+String(k).padStart(2,'0');if(d<=td||trs[d])days+=chDay(d,trs)}
+    if(open&&!fut)for(let k=1,z=new Date(chY,i+1,0).getDate();k<=z;k++){const d=m+'-'+String(k).padStart(2,'0');if(d<=td||trs[d])days+=chDay(d,trs)}
     return `<div class="chm"><button type="button" data-chm="${m}" aria-expanded="${open}"${fut?' disabled':''}><span>${fmtM(m).split(' ')[0]}</span><span class="n">${n[m]?n[m]+(n[m]===1?' chart':' charts'):''}</span>${CHV}</button>${days}</div>`}).join('');
   $$('#chList [data-cht]').forEach(async im=>{const s=await chThumb(im.dataset.cht);if(s)im.src=s;else im.remove()});
   $$('#chList [data-chi]').forEach(async im=>{const s=await chGet(im.dataset.chi);if(s)im.src=s;else im.alt='Picture not found'});
@@ -1863,6 +1863,7 @@ $('#chFile').addEventListener('change',async e=>{
     if(!saveLocal()){delete st.charts[id];shotStore('readwrite',s=>s.delete(id)).catch(()=>{});break}
     n++}
   $('#chToday').disabled=false;chY=+k.slice(0,4);chM=k.slice(0,7);chD=k;render();
+  if(n)$(`#chList [data-chd="${k}"]`)?.scrollIntoView({block:'center'});
   if(bad)toast(bad===1?'Couldn’t read one of those pictures':`Couldn’t read ${bad} of those pictures`);else if(n)toast(n===1?'Chart added':n+' charts added');
 });
 $('#chList').addEventListener('click',e=>{
