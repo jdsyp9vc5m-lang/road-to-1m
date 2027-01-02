@@ -710,7 +710,7 @@ nav.min .in,nav.min a.add span{width:60px;height:60px}
 #toast button{flex:none;border-radius:99px;min-height:36px;padding:4px 14px}
 @media (display-mode:standalone) and (prefers-color-scheme:light){body::after{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top);background:rgba(0,0,0,.42);z-index:40;pointer-events:none}}
 .wgO{margin:16px 0 0;padding-left:22px;display:grid;gap:16px}.wgO button{width:100%}.wgO a{color:inherit;font-weight:600}
-#hbDay{margin:0 0 6px}.dots i{cursor:pointer}.dots i.sel{outline:2px solid var(--ink);outline-offset:2px}
+#hbDay{margin:0 0 6px}#hbList .dots{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:10px 0 14px}#hbList .dots button{display:grid;justify-items:center;gap:7px;min-height:0;padding:0;background:none;box-shadow:none;border-radius:12px;font-weight:600}.dots small{font-size:12px;font-weight:500;color:var(--mute)}#hbList .dots i{width:34px;height:34px;aspect-ratio:auto;display:grid;place-items:center;font-style:normal;font-size:15px;color:var(--mute)}#hbList .dots .v i{color:#fff}@media (prefers-color-scheme:dark){#hbList .dots .v i{color:#000}}.dots .sel i{outline:2px solid var(--ink);outline-offset:2px}.dots .sel small{color:var(--ink);font-weight:650}
 /* ---------- charts tab + one calendar per habit ---------- */
 #chList button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:none;box-shadow:none!important;border:0;border-radius:0;padding:0 4px;min-height:54px;font-weight:600}
 #chList button:active{transform:none}
@@ -2001,7 +2001,7 @@ function renderHabits(){
   const hs=Object.values(st.habits||{}).sort((a,b)=>(a.kind===b.kind?(a.ts||0)-(b.ts||0):a.kind==='quit'?-1:1)),td=today();
   const sel=hbD();$('#hbDate').textContent=fmtD(sel);$$('#hbDay button').forEach(b=>b.setAttribute('aria-pressed',sel===dAdd(td,-b.dataset.n)));
   $('#hbList').innerHTML=hs.map(h=>{const L=h.log||{},v=L[sel],s=hbStreak(h),q=h.kind==='quit';
-    const dots=Array.from({length:14},(_,i)=>{const k=dAdd(td,i-13),x=L[k];const c=x==='c'||x==='d'?'var(--up)':x==='s'?'var(--red)':'var(--line)';return `<i data-dk="${k}" class="${k===sel&&sel!==td?'sel':''}" style="background:${c}" title="${esc(fmtD(k))}"></i>`}).join('');
+    const dots=Array.from({length:7},(_,i)=>{const k=dAdd(td,i-6),x=L[k];const c=x==='c'||x==='d'?'var(--up)':x==='s'?'var(--red)':'var(--line)';return `<button type="button" data-dk="${k}" class="${k===sel?'sel':''}${x?' v':''}" aria-label="${esc(fmtD(k))}"><small>${pd(k).toLocaleDateString("en-GB",{weekday:"short"})}</small><i style="background:${c}">${pd(k).getDate()}</i></button>`}).join('');
     const btns=q?`<button class="${v==='c'?'on':''}" data-hc="${esc(h.id)}">Clean</button><button class="${v==='s'?'on bad':''}" data-hs="${esc(h.id)}">Slipped</button>`:`<button class="${v==='d'?'on':''}" data-hd="${esc(h.id)}">Done</button><button class="${v==='s'?'on bad':''}" data-hs="${esc(h.id)}">Didn’t do it</button>`;
     return `<div class="hb"><div class="hbt"><div><div class="t">${esc(h.name)}</div><div class="m">${s} day${s==1?'':'s'} ${q?'clean':'in a row'} · best ${hbBest(h)}</div></div><button class="x" data-hx="${esc(h.id)}" aria-label="Remove habit">Remove</button></div><div class="dots">${dots}</div><div class="hbb">${btns}</div></div>`}).join('')||'<p class="small">No habits yet.</p>';
 }
